@@ -132,7 +132,7 @@ risk = {c: corridor_risk(c, status, temp, traffic) for c in NET} if forced else 
 st.session_state.hist[st.session_state.hour] = {c: live[c][0] for c in NET}
 
 # ---------- 4. Dashboard ----------
-st.title("⚡ RangeGuard Twin")
+st.title("RangeGuard Twin")
 st.caption("Digital twin of a simulated UAE EV charging network: live state, predicted stranding risk, what-if tests.")
 tab1, tab2, tab3 = st.tabs(["Live Twin", "What-If", "How it works"])
 
