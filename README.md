@@ -1,53 +1,80 @@
-# Streamlit theme templates
+# RangeGuard Twin
 
-Ready-to-use theme configs. Each file in `configs/` is a complete theme
-block — paste into your app's `.streamlit/config.toml`, or adapt into a
-shared brand file and point each app’s `theme.base` at it.
+A lightweight **digital twin of a simulated UAE EV charging network**. It keeps a live state of every charger, predicts stranding risk on each highway corridor with a machine learning model, and lets operators test "what if" scenarios before acting.
 
-When several apps share a brand, put cross-app brand keys (colors, fonts,
-radii, borders, chart/dataframe palettes) in one `theme.base` file and
-override per app. Keep app-specific layout tweaks (padding, denser
-sidebar, one-off primary) in each app’s `config.toml`. Streamlit resolves
-a relative `theme.base` path from the `streamlit run` working directory,
-not from `config.toml`. For a single app, copy a template straight into
-`.streamlit/config.toml`. Choose single or dual mode from the goal below;
-use dual mode only when users should control appearance. Other single-mode
-themes are aesthetic variants.
+**Live demo:** https://rangeguardtwin.streamlit.app/
 
-| Goal | Approach |
-|------|----------|
-| Same brand across many apps | Shared TOML/URL via `theme.base`; tweak in each app’s `config.toml` |
-| Locked single look | `shadcn` (light) or `vscode` (dark) |
-| User can toggle light/dark | `shadcn-dual` (general), `dense-dashboard` (compact KPI padding), `bi-dashboard` (BI cards and KPIs), or `warm-editorial` (editorial, paper tones) |
+> All data in this project is simulated. No employer or confidential data is used.
 
-## Dual-mode (settings toggle stays available)
+![Live twin](live-twin.png)
 
-| Theme | Modes | Primary | Notes |
-|-------|-------|---------|-------|
-| **shadcn-dual** | Light + dark | `#18181B` / `#71717A` | Neutral brand look with per-mode sidebars |
-| **dense-dashboard** | Light + dark | `#1D4ED8` / `#2563EB` | Compact `paddingTop`/`paddingBottom` for KPI dashboards |
-| **bi-dashboard** | Light + dark | `#5B5BD6` / `#5E5CE6` | Geist fonts, compact bold metric values, and color-blind-checked chart palettes for BI cards |
-| **warm-editorial** | Light + dark | `#C2410C` / `#C8501E` | Fraunces serif headings, paper tones, pill buttons, and color-blind-checked chart palettes |
+## The problem
 
-## Single-mode (locked appearance)
+EV drivers on long UAE highway stretches can be stranded when a charger is faulty or busy. Network operators usually find out after it happens. A digital twin lets them see where risk is highest right now, and test fixes virtually before spending money or sending a crew.
 
-| Theme | Base | Primary color | Fonts |
-|-------|------|---------------|-------|
-| **dracula** | Dark | `#BD93F9` (purple) | Fira Sans, JetBrains Mono |
-| **financial-dashboard** | Dark | `#60A5FA` (blue) | Inter, JetBrains Mono |
-| **fluent** | Light | `#0078D4` (blue) | Segoe UI, Cascadia Code |
-| **jupyter** | Light | `#F37626` (orange) | Source Sans 3, Source Code Pro |
-| **material-ui** | Light | `#6750A4` (violet) | Roboto, Roboto Mono |
-| **minimal** | Dark | `#6366F1` (indigo) | Inter, JetBrains Mono |
-| **nord** | Dark | `#88C0D0` (frost blue) | Inter, JetBrains Mono |
-| **one-dark-pro** | Dark | `#61AFEF` (blue) | IBM Plex Sans, JetBrains Mono |
-| **shadcn** | Light | `#18181B` (zinc) | Inter, JetBrains Mono |
-| **solarized-light** | Light | `#268BD2` (blue) | Source Sans 3, Source Code Pro |
-| **ubuntu** | Light | `#E95420` (orange) | Ubuntu, Ubuntu Mono |
-| **vscode** | Dark | `#0078D4` (blue) | Segoe UI, Fira Code |
+## What it does
 
-All themes load [Google Fonts](https://fonts.google.com/) via the
-`font = "<family>:<stylesheet_url>"` syntax — no local font files required.
+- **Live network state:** every charger is available, busy or offline, and the state evolves hour by hour in the simulation.
+- **Stranding-risk prediction:** a machine learning model scores each corridor from 0 to 100%, shown as LOW, MEDIUM or HIGH.
+- **Automatic alert:** the dashboard explains the worst corridor in plain language, for example which charger is offline and how long the charger-free stretch is.
+- **Interactive map:** corridors are coloured by risk, and chargers are coloured by status.
+- **Risk over time:** a chart tracks how risk changes as the simulation advances.
+- **What-if tests:** take chargers offline, change the temperature and traffic, and compare the scenario against the live network.
+- **Site ranking:** candidate locations for a new charger are ranked by risk reduction per cost (costs are illustrative).
 
-See `references/theme.md` for shared `theme.base` inheritance, light/dark
-sections, padding, and the full theming guide.
+![Risk over time](risk-over-time.png)
+![What-if](what-if.png)
+
+## How it works
+
+```
+Simulated chargers -> twin state -> Random Forest risk model -> dashboard, what-if, site ranking
+```
+
+- **Network:** 3 corridors (Abu Dhabi to Dubai, Abu Dhabi to Al Ain, Abu Dhabi to the western region) with 9 en-route chargers. Coordinates are approximate and distances are estimated.
+- **Model:** a Random Forest regressor trained on 6,000 simulated network states. Features are the longest charger-free stretch, the share of chargers online, the share busy, temperature and traffic load.
+- **Leakage control:** the risk target is not used as a feature, and the model is evaluated on a held-out 20% split. The error is shown in the app sidebar.
+- **Heat effect:** usable range falls as temperature rises, so the same outage becomes riskier on a hot day.
+
+## Tech stack
+
+Python, Streamlit, pandas, NumPy, scikit-learn, pydeck.
+
+## Run locally
+
+The app is light and runs on an ordinary laptop. The model trains in about a second.
+
+```
+git clone https://github.com/AbdulHaleemHajaShareef/rangeguardtwin.git
+cd rangeguardtwin
+python -m venv venv
+venv\Scripts\activate        # on macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+## Project structure
+
+```
+app.py                  Streamlit app: network, model, twin state and dashboard
+requirements.txt        Python dependencies
+.streamlit/config.toml  Dark theme
+```
+
+## Limitations
+
+- The charger data and trip behaviour are simulated, so the model shows the approach and cannot be used as real-world predictions.
+- The risk formula behind the simulated training data is a simplified assumption, not measured data.
+- Costs for new charger sites are illustrative.
+
+## Next steps
+
+- Replace the simulator with live charger feeds (MQTT or an API, for example from ESP32 sensor nodes).
+- Add real weather and traffic data.
+- Validate the model against real outage and stranding records.
+- Add alerts when a corridor crosses a risk threshold.
+
+## Author
+
+**Abdul Haleem Haja Shareef**
+[LinkedIn](https://linkedin.com/in/abdulhaleemhajashareef) | [GitHub](https://github.com/AbdulHaleemHajaShareef)
